@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "text-to-speech": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/home/stl/agents/text-to-speech-agent",
+        "run",
+        "tts-server"
+      ],
+      "env": {
+        "TTS_OUTPUT_DIR": "/home/stl/agents/text-to-speech-agent/output"
+      }
+    }
+  }
+}
