@@ -63,9 +63,50 @@ Returns: `Saved <N> KB MP3 to <path>`, or `Error: <reason>`.
 ### `list_languages`
 No arguments. Returns supported `code: name` pairs.
 
-## Connect to an MCP client
+## Install in an MCP client
 
-See `claude_desktop_config.example.json`. Add an entry like:
+This is a standard **stdio** MCP server, so it works with any MCP-compatible
+client (Claude Code, Claude Desktop, Cursor, Windsurf, Continue, etc.). Every
+client needs the same three things:
+
+| Field | Value |
+|---|---|
+| **command** | `uv` |
+| **args** | `["--directory", "<ABS_PROJECT_PATH>", "run", "tts-server"]` |
+| **env** *(optional)* | e.g. `{ "TTS_OUTPUT_DIR": "<ABS_OUTPUT_PATH>" }` |
+
+Replace `<ABS_PROJECT_PATH>` with the absolute path to this project. Using
+`uv --directory <path> run` means the client can launch the server from anywhere
+and still resolve the right virtual env and `.env`. Make sure [`uv`](https://docs.astral.sh/uv/)
+is on the client's `PATH` (or use the absolute path to the `uv` binary — find it
+with `which uv`).
+
+### Claude Code (CLI)
+
+```bash
+# user scope = available in every project; use --scope project for just this repo
+claude mcp add text-to-speech --scope user -- \
+  uv --directory /abs/path/to/text-to-speech-agent run tts-server
+```
+
+Verify, inspect, or remove:
+
+```bash
+claude mcp list                 # health check
+claude mcp get text-to-speech   # show config
+claude mcp remove text-to-speech
+```
+
+Tools load when a session starts, so open a **new** session after adding.
+
+### Claude Desktop
+
+Edit the config file (Settings → Developer → Edit Config, or directly):
+
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+Add (see `claude_desktop_config.example.json`):
 
 ```json
 {
@@ -79,11 +120,34 @@ See `claude_desktop_config.example.json`. Add an entry like:
 }
 ```
 
-For Claude Code:
+Then fully restart Claude Desktop.
 
-```bash
-claude mcp add text-to-speech -- uv --directory /abs/path/to/text-to-speech-agent run tts-server
+### Cursor / Windsurf / other JSON-config clients
+
+These use the same `mcpServers` JSON shape as Claude Desktop. Add the block above
+to the client's MCP config (e.g. Cursor: Settings → MCP, or `~/.cursor/mcp.json`),
+then reload the client.
+
+### Generic stdio client
+
+Any client that can launch a stdio server: configure it to run
+
 ```
+uv --directory /abs/path/to/text-to-speech-agent run tts-server
+```
+
+and (optionally) pass environment variables from the table in
+[Setup](#setup).
+
+### Troubleshooting
+
+- **Server fails to start / "uv not found"** — use the absolute path to `uv`
+  (`which uv`) as the `command`, since GUI clients often don't inherit your shell `PATH`.
+- **Tools don't appear** — restart the client (Claude Code: start a new session).
+- **MP3s land in the wrong place** — set `TTS_OUTPUT_DIR` in the client's `env`
+  block (it overrides `.env`).
+- **Synthesis errors** — gTTS needs internet and may rate-limit; the server
+  retries automatically, but check connectivity if it persists.
 
 ## Project layout
 
